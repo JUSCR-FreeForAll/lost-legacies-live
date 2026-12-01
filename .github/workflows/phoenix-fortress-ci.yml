@@ -1,0 +1,34 @@
+name: Phoenix Fortress Verification
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fortress-verification:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: phoenix-fortress
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          pip install pytest
+
+      - name: Run verification suite
+        run: python -m pytest -v tests/
+
+      - name: Verify container build
+        run: docker build -t phoenix-fortress:ci .
