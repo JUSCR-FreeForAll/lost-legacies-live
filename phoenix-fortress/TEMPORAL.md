@@ -31,3 +31,17 @@ Set TEMPORAL_ADDRESS (namespace endpoint with port), TEMPORAL_NAMESPACE, and TEM
 - Verify real engine and SQLite/JSONL consistency independently; test restart and replay.
 - Any backup extraction or recovery requires separate authorization, idempotency, and independent audit. Universal Pause needs an authoritative guard at each mutation boundary before enabling writes.
 - No automatic deploy or production change.
+
+## Deploying the health worker
+
+Build from the `phoenix-fortress` directory with
+`docker build -f Dockerfile.worker -t phoenix-fortress-worker .`.
+Run the image as a continuously running service with the Temporal and Fortress
+environment variables above injected by the host. Configure automatic restart.
+The container needs outbound access to Temporal and to Fortress health.
+Use a separate worker deployment and queue or namespace for staging and production.
+
+Before releasing the Vercel portal, run `check` as a one-off command using the
+same worker image and the matching Temporal namespace. Confirm a worker completes
+the workflow and reports `REPORTED_READY` with the expected checkpoint evidence.
+Verify ledger integrity separately against the running Fortress service.

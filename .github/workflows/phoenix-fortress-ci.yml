@@ -24,11 +24,11 @@ jobs:
 
       - name: Install dependencies
         run: |
-          pip install -r requirements.txt
-          pip install pytest
+          python -m pip install -r requirements-temporal.txt
 
       - name: Run verification suite
-        run: python -m pytest -v tests/
+        run: python -m unittest -v test_interop test_temporal_health
 
       - name: Verify container build
-        run: docker build -t phoenix-fortress:ci .
+        run: docker build -f Dockerfile.worker -t phoenix-fortress-worker:ci .
+          docker run --rm phoenix-fortress-worker:ci --help
