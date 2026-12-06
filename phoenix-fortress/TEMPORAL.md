@@ -45,3 +45,13 @@ Before releasing the Vercel portal, run `check` as a one-off command using the
 same worker image and the matching Temporal namespace. Confirm a worker completes
 the workflow and reports `REPORTED_READY` with the expected checkpoint evidence.
 Verify ledger integrity separately against the running Fortress service.
+
+### Vercel Daemons
+
+Deploy from the repository root to use the root `vercel.json`. It serves
+`apps/phoenix-mobile` and starts one `fortress-health` daemon in `iad1` when
+the deployment goes to production. Preview builds do not start a daemon.
+Configure `TEMPORAL_ADDRESS`, `TEMPORAL_NAMESPACE`, `TEMPORAL_API_KEY`, and
+`FORTRESS_HEALTH_URL` as production environment variables before activation.
+Store the API key and optional `FORTRESS_HEALTH_TOKEN` as secrets.
+Use the real Fortress HTTPS endpoint and configure its expected checkpoint.
