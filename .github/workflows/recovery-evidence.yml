@@ -1,0 +1,27 @@
+name: Phoenix recovery evidence (read-only)
+on:
+  push:
+    paths:
+      - 'phoenix-fortress/recovery_evidence.py'
+      - 'phoenix-fortress/test_recovery_evidence.py'
+      - '.github/workflows/recovery-evidence.yml'
+  pull_request:
+    paths:
+      - 'phoenix-fortress/recovery_evidence.py'
+      - 'phoenix-fortress/test_recovery_evidence.py'
+      - '.github/workflows/recovery-evidence.yml'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: phoenix-fortress
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Offline ZIP integrity and safety regression tests
+        run: python -m unittest -v test_recovery_evidence
