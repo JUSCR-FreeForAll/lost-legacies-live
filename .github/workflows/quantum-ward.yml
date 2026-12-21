@@ -1,0 +1,68 @@
+name: Quantum Ward synthetic verification
+
+on:
+  push:
+    branches: ['integration/**']
+    paths: ['tools/quantum-ward/**', '.github/workflows/quantum-ward.yml']
+  pull_request:
+    paths: ['tools/quantum-ward/**', '.github/workflows/quantum-ward.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  synthetic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4, resolved 2026-12-05
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24.22.3'
+      - name: Verify synthetic offline protocol
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --version
+          node -p 'process.versions.openssl'
+          node --test --test-reporter=spec tools/quantum-ward/test/*.test.mjs | tee quantum-ward-results.txt
+      - name: Save exact synthetic results
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: quantum-ward-synthetic-results
+          path: quantum-ward-results.txt
+          if-no-files-found: error
+          retention-days: 14
+
+  provenance:
+    if: github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/heads/integration/')
+    needs: synthetic
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Produce source readiness manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf 'Subject: synthetic protocol source only, not a deployed app\nCommit: %s\n' "$GITHUB_SHA" > quantum-ward-manifest.txt
+          find tools/quantum-ward -type f -print0 | sort -z | xargs -0 sha256sum >> quantum-ward-manifest.txt
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-path: quantum-ward-manifest.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: quantum-ward-source-manifest
+          path: quantum-ward-manifest.txt
+          if-no-files-found: error
+          retention-days: 14
